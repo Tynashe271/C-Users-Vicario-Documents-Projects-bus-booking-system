@@ -7,7 +7,7 @@ import { readAccessToken } from "@/lib/auth-token";
 
 type Dashboard = { branches: number; staff: number; buses: { total: number; available: number; under_maintenance: number }; scheduled_trips: number; active_trips: number; today_bookings: number; today_revenue: number; seat_occupancy_percent: number; delayed_trips: number; pending_refunds: number; wallet_balance: number; next_settlement: { code: string; net_amount: string; currency: string } | null; recent_activities: Array<{ id: number; name: string; created_at: string }> };
 
-const workspaces = [["/operator/fleet", "Fleet & maintenance"], ["/operator/staff", "Staff & roster"], ["/operator/finance", "Finance & settlements"], ["/operator/manage", "Routes, schedules, fares & policies"], ["/terminal", "Boarding terminal"], ["/driver/operations", "Driver & conductor"]] as const;
+const workspaces = [["/operator/fleet", "Fleet & maintenance"], ["/operator/staff", "Staff & roster"], ["/operator/finance", "Finance & settlements"], ["/operator/routes", "Routes, timetables & prices"], ["/operator/manage", "Branches, policies & other records"], ["/terminal", "Boarding terminal"], ["/driver/operations", "Driver & conductor"]] as const;
 
 export default function OperatorPage() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null); const [message, setMessage] = useState("");

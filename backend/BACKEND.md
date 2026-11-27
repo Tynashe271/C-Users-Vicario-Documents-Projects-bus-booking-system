@@ -30,6 +30,16 @@ Rootless Podman refuses ports below 1024 by default; allow them once with `sudo 
 
 Production must use HTTPS. Card data is never stored.
 
+## Real data and first-time setup
+
+`php artisan db:seed` loads only what a real installation needs: roles, permissions and well-known Zimbabwean bus termini (no coordinates or contacts). It creates no operators, buses, trips or logins.
+
+1. `php artisan app:create-platform-administrator you@example.com` creates the super administrator and prints a temporary password.
+2. The administrator adds and corrects stations and approves bus insurance and permits under **Admin → Stations & bus approvals**, and approves operators under **Operator approvals**.
+3. Each operator adds buses (seats are generated automatically) and uploads their documents under **Fleet**, then adds routes, timetables and fares under **Routes, timetables & prices**. Timetables create trips for the next 60 days and the scheduler keeps extending them; changing a timetable's fare reprices unsold future departures only.
+
+Sample operators, trips and demo logins for development: `php artisan db:seed --class=DemoDataSeeder` (refuses to run in production).
+
 ## Payment methods
 
 `GET /api/v1/payment-methods` lists what passengers can use right now, and the web and mobile apps render exactly that list; the payment endpoints reject anything else.

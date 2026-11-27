@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Bus;
 use App\Models\RecurringSchedule;
 use App\Models\TransportRoute;
+use App\Models\Trip;
 use App\Services\ScheduleExpansionService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ScheduleController extends Controller
 {
@@ -55,10 +57,24 @@ class ScheduleController extends Controller
     public function update(Request $request, RecurringSchedule $schedule): JsonResponse
     {
         abort_unless($request->user()->can('trips.manage') && $schedule->company_id === $request->user()->company_id, 404);
-        $validated = $request->validate(['name' => ['sometimes', 'string', 'max:255'], 'status' => ['sometimes', 'in:active,paused,cancelled'], 'ends_at' => ['sometimes', 'nullable', 'date', 'after_or_equal:today']]);
-        $schedule->update($validated);
+        $validated = $request->validate(['name' => ['sometimes', 'string', 'max:255'], 'status' => ['sometimes', 'in:active,paused,cancelled'], 'ends_at' => ['sometimes', 'nullable', 'date', 'after_or_equal:today'], 'fare' => ['sometimes', 'numeric', 'min:0']]);
+        $repricedTrips = DB::transaction(function () use ($schedule, $validated): int {
+            if (array_key_exists('fare', $validated)) {
+                $validated['amount'] = $validated['fare'];
+                unset($validated['fare']);
+            }
+            $schedule->update($validated);
+            if (! array_key_exists('amount', $validated)) {
+                return 0;
+            }
 
-        return response()->json($schedule->refresh());
+            // Tickets already sold keep the price the passenger paid; only unsold future departures change.
+            return Trip::query()->where('schedule_id', $schedule->id)->where('departs_at', '>', now())
+                ->whereIn('status', ['draft', 'published', 'available', 'almost_full'])
+                ->update(['base_fare' => $schedule->amount]);
+        });
+
+        return response()->json([...$schedule->refresh()->toArray(), 'trips_repriced' => $repricedTrips]);
     }
 
     /**

@@ -9,6 +9,7 @@ type Dashboard = { companies: { total: number; approved: number; pending: number
 
 const management = [
   ["/admin/operators", "Operator approvals", "Review documents, approve, suspend and reactivate companies"],
+  ["/admin/network", "Stations & bus approvals", "Add bus stations and approve bus insurance and permits"],
   ["/admin/monitor", "Platform monitoring", "Passengers, staff, buses, trips, bookings and payments"],
   ["/operator/finance", "Settlements", "Review commission, refunds, reconciliation and payouts"],
 ] as const;

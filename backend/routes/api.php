@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\BookingCancellationQuoteController;
 use App\Http\Controllers\Api\V1\BookingRescheduleController;
 use App\Http\Controllers\Api\V1\BookingRescheduleOptionController;
 use App\Http\Controllers\Api\V1\BranchController;
+use App\Http\Controllers\Api\V1\BusDocumentReviewController;
 use App\Http\Controllers\Api\V1\BusDocumentVerificationController;
 use App\Http\Controllers\Api\V1\CompanyApplicationStatusController;
 use App\Http\Controllers\Api\V1\CompanyDashboardController;
@@ -230,6 +231,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/fleet/amenities', [FleetController::class, 'storeAmenity']);
         Route::post('/fleet/buses/{bus}/documents', [FleetController::class, 'storeDocument']);
         Route::patch('/fleet/documents/{document}/verification', BusDocumentVerificationController::class);
+        Route::get('/admin/bus-documents', [BusDocumentReviewController::class, 'index'])->name('admin.bus-documents.index');
+        Route::get('/admin/bus-documents/{document}/file', [BusDocumentReviewController::class, 'file'])->name('admin.bus-documents.file');
         Route::post('/fleet/seat-layouts/{seatLayout}/buses/{bus}', [SeatLayoutController::class, 'apply']);
         Route::apiResource('/fleet/seat-layouts', SeatLayoutController::class);
         Route::post('/fleet/buses/{bus}/maintenance', [FleetController::class, 'scheduleMaintenance']);

@@ -21,7 +21,7 @@ class TripController extends Controller
     public function terminals(Request $request): JsonResponse
     {
         $validated = $request->validate(['search' => ['nullable', 'string', 'max:100'], 'country' => ['nullable', 'string', 'size:2']]);
-        $terminals = Terminal::query()
+        $terminals = Terminal::query()->where('active', true)
             ->when($validated['country'] ?? null, fn (Builder $query, string $country): Builder => $query->where('country', strtoupper($country)))
             ->when($validated['search'] ?? null, function (Builder $query, string $search): void {
                 $query->where(fn (Builder $nested): Builder => $nested->where('name', 'like', "%{$search}%")->orWhere('city', 'like', "%{$search}%"));

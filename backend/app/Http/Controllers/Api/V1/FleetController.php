@@ -7,6 +7,7 @@ use App\Models\Amenity;
 use App\Models\Bus;
 use App\Models\BusDocument;
 use App\Models\MaintenanceRecord;
+use App\Services\StandardSeatPlan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,13 +16,21 @@ use Illuminate\Validation\Rule;
 
 class FleetController extends Controller
 {
-    public function storeBus(Request $request): JsonResponse
+    public function storeBus(Request $request, StandardSeatPlan $seatPlan): JsonResponse
     {
         $companyId = $this->companyId($request);
-        $validated = $request->validate($this->busRules($companyId));
+        $validated = $request->validate([
+            ...$this->busRules($companyId),
+            'seats_per_row' => ['sometimes', 'integer', 'between:'.StandardSeatPlan::MIN_SEATS_PER_ROW.','.StandardSeatPlan::MAX_SEATS_PER_ROW],
+        ]);
+        $seatsPerRow = $validated['seats_per_row'] ?? null;
+        unset($validated['seats_per_row']);
         $bus = Bus::create([...$validated, 'company_id' => $companyId]);
+        if ($seatsPerRow !== null && empty($validated['seat_layout_id'])) {
+            $seatPlan->apply($bus, $seatsPerRow);
+        }
 
-        return response()->json($bus, 201);
+        return response()->json($bus->loadCount('seats'), 201);
     }
 
     public function dashboard(Request $request): JsonResponse
