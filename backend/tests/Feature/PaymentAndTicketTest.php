@@ -54,6 +54,49 @@ class PaymentAndTicketTest extends TestCase
         Queue::assertPushed(DeliverPlatformNotification::class, 3);
     }
 
+    public function test_demo_provider_is_rejected_when_demo_payments_are_disabled(): void
+    {
+        $this->disableDemoPayments();
+        [$user, $booking] = $this->paymentFixture();
+
+        $this->actingAs($user)->postJson("/api/v1/bookings/{$booking->id}/payments", ['provider' => 'demo', 'amount' => 100], ['Idempotency-Key' => 'payment-attempt-demo-off'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('provider');
+
+        $this->assertDatabaseMissing('payments', ['booking_id' => $booking->id]);
+        $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'pending_payment']);
+    }
+
+    public function test_wallet_cannot_be_topped_up_through_the_demo_provider_when_disabled(): void
+    {
+        $this->disableDemoPayments();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->postJson('/api/v1/wallet/deposits', ['amount' => 500, 'reference' => 'FREE-MONEY', 'provider' => 'demo'])
+            ->assertUnprocessable()->assertJsonValidationErrors('provider');
+        $this->postJson('/api/v1/wallet/deposits', ['amount' => 500, 'reference' => 'FREE-MONEY-2'])
+            ->assertUnprocessable()->assertJsonValidationErrors('provider');
+
+        $this->assertDatabaseMissing('wallet_transactions', ['amount' => 500]);
+    }
+
+    public function test_demo_provider_is_disabled_unless_explicitly_enabled(): void
+    {
+        $previous = getenv('PAYMENTS_DEMO_ENABLED');
+        putenv('PAYMENTS_DEMO_ENABLED');
+        unset($_ENV['PAYMENTS_DEMO_ENABLED'], $_SERVER['PAYMENTS_DEMO_ENABLED']);
+
+        try {
+            $providers = (require config_path('payments.php'))['providers'];
+        } finally {
+            putenv("PAYMENTS_DEMO_ENABLED={$previous}");
+            $_ENV['PAYMENTS_DEMO_ENABLED'] = $_SERVER['PAYMENTS_DEMO_ENABLED'] = $previous;
+        }
+
+        $this->assertArrayNotHasKey('demo', $providers);
+        $this->assertArrayHasKey('ecocash', $providers);
+    }
+
     public function test_signed_paid_webhook_confirms_booking_and_issues_ticket(): void
     {
         Queue::fake([DeliverPlatformNotification::class]);
@@ -184,6 +227,11 @@ class PaymentAndTicketTest extends TestCase
 
         $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->get("/api/v1/guest/bookings/{$booking->public_id}/tickets/{$ticket->public_id}")->assertForbidden();
+    }
+
+    private function disableDemoPayments(): void
+    {
+        config(['payments.providers' => array_diff_key(config('payments.providers'), ['demo' => true])]);
     }
 
     /** @return array{User, Booking, BookingPassenger} */

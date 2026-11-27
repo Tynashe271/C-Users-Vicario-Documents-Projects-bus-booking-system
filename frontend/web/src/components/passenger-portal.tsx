@@ -55,7 +55,9 @@ export function PassengerPortal({ section }: { section: PortalSection }) {
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
-  const [paymentProvider, setPaymentProvider] = useState("demo");
+  const paymentOptions = usePaymentOptions();
+  const [chosenPaymentProvider, setPaymentProvider] = useState("");
+  const paymentProvider = chosenPaymentProvider || paymentOptions[0]?.value || "";
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [authView, setAuthView] = useState<AuthView | null>(null);
@@ -164,7 +166,12 @@ export function PassengerPortal({ section }: { section: PortalSection }) {
       const body = await response.json();
       if (!response.ok) throw new Error(firstError(body));
       setPayment(body);
-      if (body.provider_payload?.redirect_url) window.location.assign(body.provider_payload.redirect_url);
+      const redirectUrl = body.provider_payload?.redirect_url;
+      if (redirectUrl && body.provider === "whatsapp") {
+        if (!window.open(redirectUrl, "_blank", "noopener")) window.location.assign(redirectUrl);
+      } else if (redirectUrl) {
+        window.location.assign(redirectUrl);
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Payment could not be started.");
     } finally {
@@ -244,7 +251,7 @@ export function PassengerPortal({ section }: { section: PortalSection }) {
     {section === "book" && <>
     <TripSearchPanel terminals={terminals} sort={sort} onSortChange={setSort} onResults={(results) => { setTrips(results as Trip[]); setSelectedTrip(null); setBooking(null); }} onMessage={setMessage} />
     {booking && checkoutTrip && <CheckoutSummary booking={booking} trip={checkoutTrip} />}
-    <section className="mx-auto grid max-w-7xl gap-8 px-5 py-12 lg:grid-cols-[1fr_380px] lg:px-8"><div className="flex flex-col gap-5">{message && <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{message}</div>}{booking && <div className="overflow-hidden rounded-3xl bg-[#0c312d] text-white"><div className="p-8"><p className="text-sm font-bold uppercase tracking-widest text-[#ffce54]">Booking confirmed</p><h2 className="mt-3 text-3xl font-black">You’re going places.</h2><p className="mt-4">Reference <strong>{booking.reference}</strong> · Booking ID <strong>{booking.id}</strong> · Total {booking.currency} {booking.total}</p></div><div className="border-t border-white/10 bg-black/20 p-6 sm:p-8"><p className="text-xs font-bold uppercase tracking-[.2em] text-[#ffce54]">Choose payment method</p><div className="mt-4 grid gap-3 sm:grid-cols-2">{paymentOptions.map((option) => <button type="button" key={option.value} onClick={() => { setPaymentProvider(option.value); setPayment(null); }} className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${paymentProvider === option.value ? "border-[#ed1832] bg-[#ed1832]/15" : "border-white/10 bg-white/5 hover:border-white/30"}`}><span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-lg">{option.icon}</span><span><strong className="block text-sm">{option.label}</strong><span className="text-xs text-white/45">{option.description}</span></span></button>)}</div>{payment ? <div className="mt-5 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4"><p className="font-bold text-emerald-300">Payment {payment.status}</p><p className="mt-1 text-xs text-white/60">Reference: {payment.provider_reference}</p>{payment.provider_payload?.instructions && <p className="mt-2 text-sm">{payment.provider_payload.instructions}</p>}</div> : <button type="button" disabled={loading} onClick={pay} className="mt-5 w-full rounded-full bg-[#ed1832] px-6 py-4 font-black transition hover:bg-[#ff2942] disabled:opacity-50">{loading ? "Starting payment…" : `Pay ${booking.currency} ${booking.total}`}</button>}</div></div>}{trips.map((trip) => <TripCard key={trip.id} trip={trip} choose={() => { setSelectedTrip(trip); setSelectedSeats([]); setBooking(null); setPayment(null); }} />)}{!trips.length && !booking && !message && <div className="rounded-3xl border border-dashed border-black/20 p-12 text-center text-slate-500">Search a route to compare available buses.</div>}</div>
+    <section className="mx-auto grid max-w-7xl gap-8 px-5 py-12 lg:grid-cols-[1fr_380px] lg:px-8"><div className="flex flex-col gap-5">{message && <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{message}</div>}{booking && <div className="overflow-hidden rounded-3xl bg-[#0c312d] text-white"><div className="p-8"><p className="text-sm font-bold uppercase tracking-widest text-[#ffce54]">Booking confirmed</p><h2 className="mt-3 text-3xl font-black">You’re going places.</h2><p className="mt-4">Reference <strong>{booking.reference}</strong> · Booking ID <strong>{booking.id}</strong> · Total {booking.currency} {booking.total}</p></div><div className="border-t border-white/10 bg-black/20 p-6 sm:p-8"><p className="text-xs font-bold uppercase tracking-[.2em] text-[#ffce54]">Choose payment method</p><div className="mt-4 grid gap-3 sm:grid-cols-2">{paymentOptions.map((option) => <button type="button" key={option.value} onClick={() => { setPaymentProvider(option.value); setPayment(null); }} className={`flex items-center gap-3 rounded-2xl border p-4 text-left transition ${paymentProvider === option.value ? "border-[#ed1832] bg-[#ed1832]/15" : "border-white/10 bg-white/5 hover:border-white/30"}`}><span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-lg">{option.icon}</span><span><strong className="block text-sm">{option.label}</strong><span className="text-xs text-white/45">{option.description}</span></span></button>)}</div>{payment ? <div className="mt-5 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4"><p className="font-bold text-emerald-300">Payment {payment.status}</p><p className="mt-1 text-xs text-white/60">Reference: {payment.provider_reference}</p>{payment.provider_payload?.instructions && <p className="mt-2 text-sm">{payment.provider_payload.instructions}</p>}{payment.provider === "whatsapp" && payment.status === "pending" && payment.provider_payload?.redirect_url && <a href={payment.provider_payload.redirect_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-xl bg-[#25d366] px-4 py-2 text-sm font-black text-[#062b16]">Open WhatsApp chat</a>}</div> : <button type="button" disabled={loading} onClick={pay} className="mt-5 w-full rounded-full bg-[#ed1832] px-6 py-4 font-black transition hover:bg-[#ff2942] disabled:opacity-50">{loading ? "Starting payment…" : `Pay ${booking.currency} ${booking.total}`}</button>}</div></div>}{trips.map((trip) => <TripCard key={trip.id} trip={trip} choose={() => { setSelectedTrip(trip); setSelectedSeats([]); setBooking(null); setPayment(null); }} />)}{!trips.length && !booking && !message && <div className="rounded-3xl border border-dashed border-black/20 p-12 text-center text-slate-500">Search a route to compare available buses.</div>}</div>
       <aside>{selectedTrip && <form onSubmit={reserve} className="sticky top-6 grid max-h-[calc(100dvh-3rem)] gap-5 overflow-y-auto rounded-3xl bg-white p-6 shadow-xl shadow-slate-900/10">
         <div><p className="text-xs font-bold uppercase tracking-widest text-[#16796f]">Select your seats</p><h2 className="mt-2 text-2xl font-black">{selectedTrip.company.name}</h2><p className="mt-1 text-sm text-slate-500">Seats are held for about 10 minutes while you pay.</p></div>
         <div className="grid grid-cols-4 gap-3 rounded-2xl bg-slate-100 p-4">{selectedTrip.bus.seats.map((seat) => <button type="button" disabled={seat.availability !== "available"} onClick={() => setSelectedSeats((current) => current.includes(seat.id) ? current.filter((id) => id !== seat.id) : current.length < 10 ? [...current, seat.id] : current)} key={seat.id} className={`rounded-lg border p-3 text-sm font-bold ${seat.availability !== "available" ? "cursor-not-allowed bg-slate-200 text-slate-400" : selectedSeats.includes(seat.id) ? "border-[#ef5b35] bg-[#ef5b35] text-white" : "border-emerald-700 bg-white text-emerald-800"}`}>{seat.number}</button>)}</div>
@@ -252,7 +259,7 @@ export function PassengerPortal({ section }: { section: PortalSection }) {
         {selectedSeatObjects.map((seat) => { const passenger = passengerFor(seat.id); return <fieldset key={seat.id} className="grid gap-3 rounded-2xl border border-slate-200 p-4"><legend className="px-2 text-xs font-bold uppercase tracking-wider text-[#16796f]">Passenger · Seat {seat.number}</legend><input required placeholder="Full name" value={passenger.fullName} onChange={(event) => updatePassenger(seat.id, "fullName", event.target.value)} className="input" /><div className="grid gap-3 sm:grid-cols-2"><input required placeholder="Phone" value={passenger.phone} onChange={(event) => updatePassenger(seat.id, "phone", event.target.value)} className="input" /><input required type="email" placeholder="Email" value={passenger.email} onChange={(event) => updatePassenger(seat.id, "email", event.target.value)} className="input" /></div><select value={passenger.type} onChange={(event) => updatePassenger(seat.id, "type", event.target.value)} className="input"><option value="adult">Adult</option><option value="child">Child</option><option value="infant">Infant</option><option value="student">Student</option><option value="senior">Senior</option></select><div className="grid gap-3 sm:grid-cols-2"><input placeholder="ID number" value={passenger.documentNumber} onChange={(event) => updatePassenger(seat.id, "documentNumber", event.target.value)} className="input" /><input placeholder="Passport number" value={passenger.passportNumber} onChange={(event) => updatePassenger(seat.id, "passportNumber", event.target.value)} className="input" /></div><div className="grid gap-3 sm:grid-cols-2"><input placeholder="Emergency contact" value={passenger.emergencyName} onChange={(event) => updatePassenger(seat.id, "emergencyName", event.target.value)} className="input" /><input placeholder="Emergency phone" value={passenger.emergencyPhone} onChange={(event) => updatePassenger(seat.id, "emergencyPhone", event.target.value)} className="input" /></div><textarea placeholder="Accessibility requirements" value={passenger.accessibilityRequirements} onChange={(event) => updatePassenger(seat.id, "accessibilityRequirements", event.target.value)} className="input min-h-20 resize-y" /></fieldset>; })}
         {!!selectedTrip.company.settings?.optional_services?.length && <fieldset className="grid gap-2"><legend className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Optional services</legend>{selectedTrip.company.settings.optional_services.map((service) => <label key={service.code} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-sm"><span><strong>{service.name ?? service.code.replaceAll("_", " ")}</strong><span className="block text-xs text-slate-500">{selectedTrip.currency} {Number(service.price).toFixed(2)}</span></span><input type="checkbox" checked={selectedServices.includes(service.code)} onChange={() => setSelectedServices((current) => current.includes(service.code) ? current.filter((code) => code !== service.code) : [...current, service.code])} className="size-5 accent-[#ef5b35]" /></label>)}</fieldset>}
         <input placeholder="Coupon code" value={couponCode} onChange={(event) => setCouponCode(event.target.value.toUpperCase())} className="input uppercase" />
-        <label className="flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-xs leading-5 text-amber-950"><input required type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[#ef5b35]" /><span>I accept the <Link href="/terms" target="_blank" className="font-bold underline">booking conditions</Link>, operator cancellation policy, fare rules, and luggage conditions.</span></label>
+        <label className="flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-xs leading-5 text-amber-950"><input required type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[#ef5b35]" /><span>I accept the <Link href="/terms" target="_blank" className="font-bold underline">booking conditions</Link>, operator cancellation policy, fare rules, and luggage conditions, and I have read the <Link href="/privacy" target="_blank" className="font-bold underline">privacy policy</Link>.</span></label>
         <div className="flex items-center justify-between border-t border-black/10 pt-5"><div><p className="text-xs text-slate-500">Estimated base fare</p><strong className="text-xl">{selectedTrip.currency} {(Number(selectedTrip.base_fare) * selectedSeats.length).toFixed(2)}</strong><p className="text-[11px] text-slate-400">Final taxes, fees, add-ons and discounts are calculated securely.</p></div><button disabled={!selectedSeats.length || loading} className="rounded-xl bg-[#ef5b35] px-5 py-3 font-bold text-white disabled:opacity-40">{loading ? "Holding…" : "Reserve"}</button></div>
       </form>}</aside></section>
     </>}
@@ -324,19 +331,26 @@ function AuthExperience({ initialView, complete }: { initialView: AuthView; comp
 
 function AuthField({ label, name, type, placeholder, defaultValue }: { label: string; name: string; type: string; placeholder: string; defaultValue?: string }) { return <><label className="grid gap-2 text-xs font-semibold text-white/60">{label}<input required name={name} type={type} placeholder={placeholder} defaultValue={defaultValue} autoComplete={type === "password" ? "current-password" : name} className="min-h-14 rounded-2xl border border-white/5 bg-white/5 px-5 text-sm text-white outline-none placeholder:text-white/20 focus:border-[#ed1832] focus:ring-2 focus:ring-[#ed1832]/20" /></label>{name === "name" && <label className="grid gap-2 text-xs font-semibold text-white/60">Phone number<input required name="phone" type="tel" placeholder="+263 77 123 4567" autoComplete="tel" className="min-h-14 rounded-2xl border border-white/5 bg-white/5 px-5 text-sm text-white outline-none placeholder:text-white/20 focus:border-[#ed1832] focus:ring-2 focus:ring-[#ed1832]/20"/></label>}</>; }
 
-const paymentOptions = [
-  { value: "demo", label: "Demo payment", description: "Instant test payment", icon: "D" },
-  { value: "ecocash", label: "EcoCash", description: "Pay from your mobile wallet", icon: "E" },
-  { value: "onemoney", label: "OneMoney", description: "Mobile money payment", icon: "1" },
-  { value: "innbucks", label: "InnBucks", description: "Pay with your InnBucks wallet", icon: "I" },
-  { value: "paynow", label: "Paynow", description: "Secure online checkout", icon: "P" },
-  { value: "visa", label: "Visa", description: "Visa debit or credit card", icon: "V" },
-  { value: "mastercard", label: "Mastercard", description: "Mastercard debit or credit card", icon: "M" },
-  { value: "bank_transfer", label: "Bank transfer", description: "Transfer using the supplied reference", icon: "B" },
-  { value: "cash_agent", label: "Agent payment", description: "Pay an authorised Mufambi agent", icon: "A" },
-  { value: "cash_branch", label: "Approved office", description: "Pay cash at an approved office", icon: "$" },
-  { value: "passenger_wallet", label: "Passenger wallet", description: "Use your available wallet balance", icon: "W" },
-];
+type PaymentOption = { value: string; label: string; description: string; icon: string; walletFunding: boolean };
+type PaymentMethod = { code: string; label: string; description: string; wallet_funding: boolean };
+
+const paymentIcons: Record<string, string> = { demo: "T", whatsapp: "WA", ecocash: "E", onemoney: "1", innbucks: "I", paynow: "P", visa: "V", mastercard: "M", bank_transfer: "B", cash_branch: "$", cash_agent: "A", passenger_wallet: "W" };
+let paymentOptionsRequest: Promise<PaymentOption[]> | null = null;
+
+/** The backend decides which payment methods work right now (e.g. demo, configured gateways), so every screen shows the same, valid list. */
+function loadPaymentOptions(): Promise<PaymentOption[]> {
+  paymentOptionsRequest ??= fetch(`${platform.apiUrl}/payment-methods`, { headers: { Accept: "application/json" } })
+    .then((response) => response.ok ? response.json() : { data: [] })
+    .then((body: { data?: PaymentMethod[] }) => (body.data ?? []).map((method) => ({ value: method.code, label: method.label, description: method.description, icon: paymentIcons[method.code] ?? method.label.charAt(0), walletFunding: method.wallet_funding })))
+    .catch(() => { paymentOptionsRequest = null; return []; });
+  return paymentOptionsRequest;
+}
+
+function usePaymentOptions(): PaymentOption[] {
+  const [options, setOptions] = useState<PaymentOption[]>([]);
+  useEffect(() => { let active = true; loadPaymentOptions().then((list) => { if (active) setOptions(list); }); return () => { active = false; }; }, []);
+  return options;
+}
 
 function CheckoutSummary({ booking, trip }: { booking: Booking; trip: Trip }) {
   const fare = booking.fare_breakdown;
@@ -435,18 +449,29 @@ function NotificationInbox() {
   return <section className="bg-[#0c312d] px-5 py-12 text-white lg:px-8"><div className="mx-auto max-w-7xl"><p className="text-xs font-black uppercase tracking-[.2em] text-[#ffce54]">Passenger notifications</p><h2 className="mt-2 text-3xl font-black">Journey updates</h2><div className="mt-6 grid gap-3 md:grid-cols-2">{notifications.map((item) => <article key={item.id} className={`rounded-2xl p-5 ${item.read_at ? "bg-white/5" : "bg-white/10 ring-1 ring-[#ffce54]/40"}`}><p className="text-xs font-bold uppercase text-[#ffce54]">{item.event_type.replaceAll("_", " ")}</p><h3 className="mt-2 font-black">{item.subject}</h3><p className="mt-2 text-sm text-emerald-50/70">{item.body}</p></article>)}{!notifications.length && <p className="text-sm text-emerald-50/60">No journey updates yet.</p>}</div></div></section>;
 }
 
+/** Fetches a JSON resource with the passenger's bearer token, throwing the API's first error on failure. */
+async function fetchAuthenticatedJson(url: string, token: string) {
+  const response = await fetch(url, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` } });
+  const body = await response.json();
+  if (!response.ok) throw new Error(firstError(body));
+  return body;
+}
+
 function LoyaltyPanel() {
   const [summary, setSummary] = useState<{ account: { points_balance: number; lifetime_points: number; membership_level: string; referral_code: string }; transactions: Array<{ id: number; name: string; points: number; created_at: string }>; levels: Record<string, number> } | null>(null);
   const [message, setMessage] = useState("Loading your rewards…");
   const token = readAccessToken();
   const load = async () => {
     if (!token) return;
-    const response = await fetch(`${platform.apiUrl}/loyalty`, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` } });
-    const body = await response.json();
-    if (!response.ok) throw new Error(firstError(body));
+    const body = await fetchAuthenticatedJson(`${platform.apiUrl}/loyalty`, token);
     setSummary(body); setMessage("");
   };
-  useEffect(() => { load().catch((error) => setMessage(error instanceof Error ? error.message : "Rewards are unavailable.")); }, [token]);
+  useEffect(() => {
+    if (!token) return;
+    fetchAuthenticatedJson(`${platform.apiUrl}/loyalty`, token)
+      .then((body) => { setSummary(body); setMessage(""); })
+      .catch((error) => setMessage(error instanceof Error ? error.message : "Rewards are unavailable."));
+  }, [token]);
   async function redeem(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form = new FormData(event.currentTarget); const response = await fetch(`${platform.apiUrl}/loyalty/redemptions`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ points: Number(form.get("points")) }) }); const body = await response.json(); setMessage(response.ok ? `Discount code ${body.coupon_code} is ready to use.` : firstError(body)); if (response.ok) await load(); }
   async function claim(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form = new FormData(event.currentTarget); const response = await fetch(`${platform.apiUrl}/loyalty/rewards`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ type: form.get("type"), code: form.get("code") }) }); const body = await response.json(); setMessage(response.ok ? "Reward added to your balance." : firstError(body)); if (response.ok) { event.currentTarget.reset(); await load(); } }
   if (!token) return <section className="mx-auto max-w-7xl px-5 py-12"><p className="rounded-2xl bg-white p-6">Sign in to join the loyalty programme.</p></section>;
@@ -456,12 +481,32 @@ function LoyaltyPanel() {
 function WalletPanel() {
   type WalletSummary = { wallet: { available_balance: string; held_balance: string; currency: string; is_frozen: boolean }; transactions: { data: Array<{ id: number; name: string; transaction_type: string; direction: string; amount: string; balance_after: string; occurred_at: string }> } };
   const [summary, setSummary] = useState<WalletSummary | null>(null); const [message, setMessage] = useState("Loading your wallet…"); const token = readAccessToken();
-  const load = async () => { if (!token) return; const response = await fetch(`${platform.apiUrl}/wallet`, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` } }); const body = await response.json(); if (!response.ok) throw new Error(firstError(body)); setSummary(body); setMessage(""); };
-  useEffect(() => { load().catch((error) => setMessage(error instanceof Error ? error.message : "Wallet unavailable.")); }, [token]);
-  async function deposit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form = new FormData(event.currentTarget); const response = await fetch(`${platform.apiUrl}/wallet/deposits`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ amount: Number(form.get("amount")), reference: crypto.randomUUID() }) }); const body = await response.json(); setMessage(response.ok ? "Deposit credited to your wallet." : firstError(body)); if (response.ok) { event.currentTarget.reset(); await load(); } }
+  const paymentOptions = usePaymentOptions();
+  const load = async () => { if (!token) return; const body = await fetchAuthenticatedJson(`${platform.apiUrl}/wallet`, token); setSummary(body); setMessage(""); };
+  useEffect(() => {
+    if (!token) return;
+    fetchAuthenticatedJson(`${platform.apiUrl}/wallet`, token)
+      .then((body) => { setSummary(body); setMessage(""); })
+      .catch((error) => setMessage(error instanceof Error ? error.message : "Wallet unavailable."));
+  }, [token]);
+  async function deposit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const response = await fetch(`${platform.apiUrl}/wallet/deposits`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ amount: Number(form.get("amount")), provider: form.get("provider"), reference: crypto.randomUUID() }) });
+    const body = await response.json();
+    if (!response.ok) { setMessage(firstError(body)); return; }
+    if (body.status === "pending") {
+      if (body.redirect_url) window.location.href = body.redirect_url;
+      setMessage(body.instructions || "Approve the payment on your provider to complete this deposit — your balance will update automatically.");
+    } else {
+      setMessage("Deposit credited to your wallet.");
+    }
+    event.currentTarget.reset();
+    await load();
+  }
   async function toggleFreeze() { const response = await fetch(`${platform.apiUrl}/wallet/security`, { method: "PUT", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ is_frozen: !summary?.wallet.is_frozen }) }); const body = await response.json(); setMessage(response.ok ? (body.wallet.is_frozen ? "Wallet frozen." : "Wallet unfrozen.") : firstError(body)); if (response.ok) await load(); }
   if (!token) return <section className="mx-auto max-w-7xl px-5 py-12"><p className="rounded-2xl bg-white p-6">Sign in to access your passenger wallet.</p></section>;
-  return <section className="mx-auto max-w-7xl px-5 py-12 lg:px-8"><div className="grid gap-6 lg:grid-cols-[1fr_.8fr]"><article className="rounded-3xl bg-[#0c312d] p-8 text-white"><p className="text-xs font-black uppercase tracking-[.2em] text-[#ffce54]">Available balance</p><p className="mt-4 text-5xl font-black">{summary?.wallet.currency ?? "USD"} {summary?.wallet.available_balance ?? "0.00"}</p><div className="mt-6 flex flex-wrap gap-3 text-sm"><span className="rounded-full bg-white/10 px-4 py-2">Held {summary?.wallet.held_balance ?? "0.00"}</span><button type="button" onClick={toggleFreeze} className="rounded-full border border-white/30 px-4 py-2 font-bold">{summary?.wallet.is_frozen ? "Unfreeze wallet" : "Freeze wallet"}</button></div></article><form onSubmit={deposit} className="rounded-3xl bg-white p-6 shadow-sm"><h2 className="text-2xl font-black">Deposit funds</h2><p className="mt-2 text-sm text-slate-500">Add funds for bookings and receive refunds or promotional credits here.</p><div className="mt-5 flex gap-2"><input name="amount" type="number" min="1" max="10000" step="0.01" required className="input min-w-0" placeholder="Amount"/><button className="rounded-xl bg-[#ef5b35] px-5 font-black text-white">Deposit</button></div></form></div>{message && <p role="status" className="mt-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">{message}</p>}<div className="mt-8"><h2 className="text-2xl font-black">Transaction history</h2><div className="mt-4 divide-y divide-slate-100 rounded-3xl bg-white px-6">{summary?.transactions.data.map((entry) => <div key={entry.id} className="flex items-center justify-between gap-4 py-4"><div><strong>{entry.name}</strong><p className="text-xs capitalize text-slate-400">{entry.transaction_type.replaceAll("_", " ")} · {new Date(entry.occurred_at).toLocaleString()}</p></div><div className="text-right"><strong className={entry.direction === "credit" ? "text-emerald-700" : "text-[#ed1832]"}>{entry.direction === "credit" ? "+" : "−"}{entry.amount}</strong><p className="text-xs text-slate-400">Balance {entry.balance_after}</p></div></div>)}{!summary?.transactions.data.length && <p className="py-6 text-sm text-slate-500">No wallet transactions yet.</p>}</div></div></section>;
+  return <section className="mx-auto max-w-7xl px-5 py-12 lg:px-8"><div className="grid gap-6 lg:grid-cols-[1fr_.8fr]"><article className="rounded-3xl bg-[#0c312d] p-8 text-white"><p className="text-xs font-black uppercase tracking-[.2em] text-[#ffce54]">Available balance</p><p className="mt-4 text-5xl font-black">{summary?.wallet.currency ?? "USD"} {summary?.wallet.available_balance ?? "0.00"}</p><div className="mt-6 flex flex-wrap gap-3 text-sm"><span className="rounded-full bg-white/10 px-4 py-2">Held {summary?.wallet.held_balance ?? "0.00"}</span><button type="button" onClick={toggleFreeze} className="rounded-full border border-white/30 px-4 py-2 font-bold">{summary?.wallet.is_frozen ? "Unfreeze wallet" : "Freeze wallet"}</button></div></article><form onSubmit={deposit} className="rounded-3xl bg-white p-6 shadow-sm"><h2 className="text-2xl font-black">Deposit funds</h2><p className="mt-2 text-sm text-slate-500">Add funds for bookings and receive refunds or promotional credits here.</p><div className="mt-5 grid gap-2"><select name="provider" required defaultValue="" className="input"><option value="" disabled>Choose a payment method</option>{paymentOptions.filter((option) => option.walletFunding).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><div className="flex gap-2"><input name="amount" type="number" min="1" max="10000" step="0.01" required className="input min-w-0" placeholder="Amount"/><button className="rounded-xl bg-[#ef5b35] px-5 font-black text-white">Deposit</button></div></div></form></div>{message && <p role="status" className="mt-5 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">{message}</p>}<div className="mt-8"><h2 className="text-2xl font-black">Transaction history</h2><div className="mt-4 divide-y divide-slate-100 rounded-3xl bg-white px-6">{summary?.transactions.data.map((entry) => <div key={entry.id} className="flex items-center justify-between gap-4 py-4"><div><strong>{entry.name}</strong><p className="text-xs capitalize text-slate-400">{entry.transaction_type.replaceAll("_", " ")} · {new Date(entry.occurred_at).toLocaleString()}</p></div><div className="text-right"><strong className={entry.direction === "credit" ? "text-emerald-700" : "text-[#ed1832]"}>{entry.direction === "credit" ? "+" : "−"}{entry.amount}</strong><p className="text-xs text-slate-400">Balance {entry.balance_after}</p></div></div>)}{!summary?.transactions.data.length && <p className="py-6 text-sm text-slate-500">No wallet transactions yet.</p>}</div></div></section>;
 }
 
 function ReviewForm({ booking, submitted }: { booking: ManagedBooking; submitted: () => void }) {

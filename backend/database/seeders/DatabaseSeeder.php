@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RolesAndPermissionsSeeder::class);
         $this->call(DemoTransportSeeder::class);
+        $this->call(ZimbabweBusOperatorsSeeder::class);
 
         $company = Company::query()->where('slug', 'mufambi-express')->firstOrFail();
         $accounts = [

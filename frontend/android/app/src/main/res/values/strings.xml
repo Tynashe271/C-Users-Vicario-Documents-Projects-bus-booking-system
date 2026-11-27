@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mufambi</string>
+    <string name="tagline">Find and book your next bus trip.</string>
+    <string name="title_trips">Available trips</string>
+    <string name="title_seats">Choose seats</string>
+    <string name="title_passengers">Passenger details</string>
+    <string name="title_payment">Payment</string>
+    <string name="title_sign_in">Sign in</string>
+    <string name="title_sign_out">Sign out</string>
+    <string name="title_register">Create account</string>
+    <string name="title_my_tickets">My tickets</string>
+    <string name="title_ticket">Your ticket</string>
+    <string name="terms">Terms and conditions</string>
+    <string name="privacy">Privacy policy</string>
+</resources>

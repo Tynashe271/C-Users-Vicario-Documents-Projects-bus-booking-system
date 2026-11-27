@@ -75,11 +75,14 @@ class TripController extends Controller
     }
 
     /**
-     * The expensive, slowly-changing part of a search — which trips match the route/date/price/
-     * class filters — cached briefly under the filters that actually shape the SQL. Deliberately
-     * NOT cached: decorateTrips()'s seat-lock-derived available_seats, computed fresh below on
-     * every request — caching that would risk showing a seat as free after it's already held,
-     * undermining the seat-lock correctness work in BookingService.
+     * The expensive, slowly-changing part of a search — which trip IDs match the route/date/price/
+     * class filters — cached briefly under the filters that actually shape the SQL. Only the ID
+     * list is cached (not hydrated models): caching a serialized Eloquent Collection with nested
+     * relations is fragile — a truncated or racing Redis read/write silently unserializes into a
+     * __PHP_Incomplete_Class instead of throwing, crashing the request. Deliberately NOT cached:
+     * decorateTrips()'s seat-lock-derived available_seats, computed fresh below on every request —
+     * caching that would risk showing a seat as free after it's already held, undermining the
+     * seat-lock correctness work in BookingService.
      *
      * @param  array<string, mixed>  $validated
      * @return Collection<int, Trip>
@@ -94,8 +97,8 @@ class TripController extends Controller
             'arrival_from' => $validated['arrival_from'] ?? null, 'arrival_to' => $validated['arrival_to'] ?? null,
         ], JSON_THROW_ON_ERROR));
 
-        return Cache::remember($cacheKey, 30, fn () => Trip::query()
-            ->with(['company:id,name,slug,settings', 'route.origin', 'route.destination', 'bus.seats'])
+        /** @var array<int, int> $tripIds */
+        $tripIds = Cache::remember($cacheKey, 30, fn (): array => Trip::query()
             ->whereHas('route', fn (Builder $route): Builder => $route->where('origin_terminal_id', $validated['origin_terminal_id'])->where('destination_terminal_id', $validated['destination_terminal_id'])->where('active', true))
             ->whereDate('departs_at', $validated['date'])->whereIn('status', ['published', 'available', 'almost_full'])
             ->when($validated['company_id'] ?? null, fn (Builder $query, int $id): Builder => $query->where('company_id', $id))
@@ -105,7 +108,12 @@ class TripController extends Controller
             ->when($validated['departure_from'] ?? null, fn (Builder $query, string $time): Builder => $query->whereTime('departs_at', '>=', $time))
             ->when($validated['departure_to'] ?? null, fn (Builder $query, string $time): Builder => $query->whereTime('departs_at', '<=', $time))
             ->when($validated['arrival_from'] ?? null, fn (Builder $query, string $time): Builder => $query->whereTime('arrives_at', '>=', $time))
-            ->when($validated['arrival_to'] ?? null, fn (Builder $query, string $time): Builder => $query->whereTime('arrives_at', '<=', $time))->get());
+            ->when($validated['arrival_to'] ?? null, fn (Builder $query, string $time): Builder => $query->whereTime('arrives_at', '<=', $time))
+            ->pluck('id')->all());
+
+        return Trip::query()
+            ->with(['company:id,name,slug,settings', 'route.origin', 'route.destination', 'bus.seats'])
+            ->whereIn('id', $tripIds)->get();
     }
 
     public function show(Trip $trip): JsonResponse

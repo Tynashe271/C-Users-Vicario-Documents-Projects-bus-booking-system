@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Services\BookingService;
 use App\Services\FinanceService;
 use App\Services\PassengerJourneyNotificationService;
+use App\Services\PaymentMethodCatalog;
 use App\Services\TicketDeliveryService;
 use App\Services\TripOccupancyService;
 use Illuminate\Http\JsonResponse;
@@ -27,8 +28,7 @@ class PaymentController extends Controller
             : $user && ($booking->user_id === $user->id || ($booking->company_id === $user->company_id && $user->can('bookings.manage')));
         abort_unless($allowed, 404);
         abort_unless(in_array($booking->status, ['pending_payment', 'confirmed'], true) && (! $booking->payable_until || $booking->payable_until->isFuture()), 409, 'This booking is not payable.');
-        $providers = array_keys(config('payments.providers'));
-        $validated = $request->validate(['provider' => ['required', Rule::in($providers)], 'amount' => ['required', 'numeric', 'gt:0'], 'context' => ['sometimes', 'array']]);
+        $validated = $request->validate(['provider' => ['required', Rule::in(app(PaymentMethodCatalog::class)->codes())], 'amount' => ['required', 'numeric', 'gt:0'], 'context' => ['sometimes', 'array']]);
         $idempotencyKey = $request->header('Idempotency-Key');
         abort_unless(is_string($idempotencyKey) && mb_strlen($idempotencyKey) >= 16 && mb_strlen($idempotencyKey) <= 191, 422, 'A valid Idempotency-Key header is required.');
         $payment = DB::transaction(function () use ($booking, $validated, $idempotencyKey): Payment {
@@ -63,6 +63,8 @@ class PaymentController extends Controller
             $payment->update(['provider_reference' => $result['provider_reference'], 'status' => $result['status'], 'provider_payload' => $result, 'paid_at' => $result['status'] === 'paid' ? now() : null]);
             if ($result['status'] === 'paid') {
                 $this->completeBooking($booking, $payment, $bookingService, $financeService, $delivery, $notifications, $occupancy);
+            } elseif ($result['status'] === 'pending' && $validated['provider'] === 'whatsapp') {
+                $bookingService->extendPaymentWindow($booking, (int) config('payments.whatsapp.hold_minutes'));
             } elseif ($result['status'] === 'failed') {
                 $bookingService->releaseAfterPermanentPaymentFailure($booking);
             }
@@ -77,15 +79,7 @@ class PaymentController extends Controller
 
     private function completeBooking(Booking $booking, Payment $payment, BookingService $bookingService, FinanceService $financeService, TicketDeliveryService $delivery, PassengerJourneyNotificationService $notifications, TripOccupancyService $occupancy): void
     {
-        DB::transaction(function () use ($booking, $payment, $bookingService, $financeService, $delivery, $notifications, $occupancy): void {
-            $booking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
-            $paid = (float) Payment::where('booking_id', $booking->id)->where('status', 'paid')->sum('amount');
-            if ($paid < (float) $booking->total) {
-                return;
-            }
-
-            $bookingService->confirmPaidBooking($booking, $payment, $financeService, $delivery, $notifications, $occupancy);
-        });
+        $bookingService->confirmIfFullyPaid($booking, $payment, $financeService, $delivery, $notifications, $occupancy);
     }
 
     public function index(Request $request, Booking $booking): JsonResponse

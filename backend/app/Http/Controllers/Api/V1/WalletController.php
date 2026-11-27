@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Contracts\PaymentGateway;
 use App\Http\Controllers\Controller;
+use App\Services\PaymentMethodCatalog;
 use App\Services\WalletService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class WalletController extends Controller
 {
@@ -17,13 +20,48 @@ class WalletController extends Controller
         return response()->json(['wallet' => $wallet, 'transactions' => $wallet->transactions()->latest('occurred_at')->paginate(50)]);
     }
 
-    public function deposit(Request $request, WalletService $walletService): JsonResponse
+    /**
+     * Tops up the passenger's wallet through the same PaymentGateway abstraction booking payments
+     * use. A provider that confirms synchronously (demo mode, or any remote gateway that responds
+     * "paid" to its initiate call) credits the wallet immediately; a provider that confirms
+     * asynchronously (e.g. a mobile-money push requiring the customer to approve on their phone)
+     * records a pending transaction that WalletTopUpWebhookController completes once the provider
+     * calls back.
+     */
+    public function deposit(Request $request, WalletService $walletService, PaymentGateway $gateway, PaymentMethodCatalog $catalog): JsonResponse
     {
-        abort_if(app()->isProduction(), 501, 'Wallet deposits must be confirmed by a configured payment provider.');
-        $validated = $request->validate(['amount' => ['required', 'numeric', 'between:1,10000'], 'reference' => ['required', 'string', 'max:100']]);
-        $transaction = $walletService->credit($request->user(), (float) $validated['amount'], 'deposit', 'deposit:'.$request->user()->id.':'.$validated['reference'], 'Wallet deposit');
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'between:1,10000'],
+            'reference' => ['required', 'string', 'max:100'],
+            'provider' => ['required', Rule::in($catalog->walletFundingCodes())],
+            'context' => ['sometimes', 'array'],
+        ]);
+        $user = $request->user();
+        $provider = $validated['provider'];
+        $idempotencyKey = 'deposit:'.$user->id.':'.$validated['reference'];
+        $amount = (float) $validated['amount'];
 
-        return response()->json(['transaction' => $transaction, 'wallet' => $transaction->wallet()->first()], 201);
+        $result = $gateway->initiateWalletTopUp($provider, $user, $amount, $idempotencyKey, $validated['context'] ?? []);
+
+        abort_if($result['status'] === 'failed', 422, 'The payment provider declined this deposit.');
+
+        if ($result['status'] === 'paid') {
+            $transaction = $walletService->credit($user, $amount, 'deposit', $idempotencyKey, 'Wallet deposit via '.$provider, [
+                'provider' => $provider, 'provider_reference' => $result['provider_reference'],
+            ]);
+
+            return response()->json(['status' => 'paid', 'transaction' => $transaction, 'wallet' => $transaction->wallet()->first()], 201);
+        }
+
+        $transaction = $walletService->initiatePendingCredit($user, $amount, 'deposit', $idempotencyKey, 'Wallet deposit via '.$provider, [
+            'provider' => $provider, 'provider_reference' => $result['provider_reference'],
+            'instructions' => $result['instructions'] ?? null, 'redirect_url' => $result['redirect_url'] ?? null,
+        ]);
+
+        return response()->json([
+            'status' => 'pending', 'transaction' => $transaction, 'wallet' => $walletService->account($user),
+            'instructions' => $result['instructions'] ?? null, 'redirect_url' => $result['redirect_url'] ?? null,
+        ], 202);
     }
 
     public function statement(Request $request, WalletService $walletService): JsonResponse

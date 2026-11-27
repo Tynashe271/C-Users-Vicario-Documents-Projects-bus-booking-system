@@ -31,3 +31,7 @@ Schedule::call(fn () => StaffInvitation::whereNull('accepted_at')->where('expire
 Schedule::command('sanctum:prune-expired --hours=24')->daily()->withoutOverlapping();
 Schedule::command('fleet:send-document-expiry-warnings --days=30')->dailyAt('07:00')->withoutOverlapping();
 Schedule::command('system:check-consistency')->hourly()->withoutOverlapping();
+Schedule::command('system:backup-database')->dailyAt('02:00')->withoutOverlapping();
+Schedule::command('system:backup-files')->dailyAt('02:30')->withoutOverlapping();
+Schedule::command('system:verify-backup')->dailyAt('03:00')->withoutOverlapping();
+Schedule::command('system:prune-backups')->dailyAt('03:30')->withoutOverlapping();

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Lets the app hand WhatsApp orders to the WhatsApp app on Android 11+. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.BusBooking"
+        android:usesCleartextTraffic="${usesCleartextTraffic}">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".TripResultsActivity" android:label="@string/title_trips" android:parentActivityName=".MainActivity" />
+        <activity android:name=".SeatSelectionActivity" android:label="@string/title_seats" />
+        <activity android:name=".PassengerDetailsActivity" android:label="@string/title_passengers" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".PaymentActivity" android:label="@string/title_payment" />
+        <activity android:name=".LoginActivity" android:label="@string/title_sign_in" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".RegisterActivity" android:label="@string/title_register" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".MyTicketsActivity" android:label="@string/title_my_tickets" android:parentActivityName=".MainActivity" />
+        <activity android:name=".TicketActivity" android:label="@string/title_ticket" />
+    </application>
+</manifest>

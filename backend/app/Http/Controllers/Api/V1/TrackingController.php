@@ -58,7 +58,8 @@ class TrackingController extends Controller
 
     public function publicShow(string $token): JsonResponse
     {
-        $link = TrackingLink::query()->where('token_hash', hash('sha256', $token))->where('status', 'active')->whereNull('revoked_at')->where('ends_at', '>', now())->with(['trip.route.origin', 'trip.route.destination', 'trip.company:id,name'])->firstOrFail();
+        $link = TrackingLink::query()->where('token_hash', hash('sha256', $token))->where('status', 'active')->whereNull('revoked_at')->where('ends_at', '>', now())->with(['trip.route.origin', 'trip.route.destination', 'trip.company:id,name'])->first();
+        abort_if($link === null, 404, 'This tracking link is invalid or has expired.');
         $location = $link->trip->locations()->latest('recorded_at')->first();
         abort_unless($location, 404, 'No tracking information is available yet.');
 

@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'apikey' => AuthenticateApiKey::class,
         ]);
         $middleware->append(SecurityHeaders::class);
+        // Caddy terminates HTTPS and nginx forwards to PHP, so trust X-Forwarded-* only from the
+        // private container network. Without this, signed ticket links and callback URLs use http://.
+        $middleware->trustProxies(at: array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', '127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16')))));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -23,8 +23,10 @@
 /backend/storage/*.key
 /backend/storage/pail
 /backend/vendor
-/frontend/mobile/.dart_tool
-/frontend/mobile/build
+/frontend/android/.gradle
+/frontend/android/build
+/frontend/android/app/build
+/frontend/android/local.properties
 /frontend/web/.next
 /frontend/web/node_modules
 /frontend/.web-git-backup
