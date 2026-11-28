@@ -49,6 +49,14 @@ Sample operators, trips and demo logins for development: `php artisan db:seed --
 - **WhatsApp, bank transfer, cash at an office, agent**: confirmed by operator staff under Finance → Payments to confirm. Bank transfer shows the operator's own bank details (company profile), or `BANK_TRANSFER_INSTRUCTIONS` as a fallback.
 - **Wallet top-ups** accept only methods that confirm themselves (test payment and configured gateways).
 
+## Go-live, notifications, backups and error alerts
+
+Follow `GO-LIVE.md` (repository root) for a launch, and run `php artisan app:check-go-live-readiness` on the server: it fails while anything required for real bookings is missing, and test-uploads a file to the backup bucket (`--skip-backup-upload` to skip that).
+
+- **Notifications** go only to channels that have a provider configured. Email and in-app always work; WhatsApp works once `WHATSAPP_CLOUD_PHONE_NUMBER_ID` and `WHATSAPP_CLOUD_ACCESS_TOKEN` are set (Meta WhatsApp Cloud API, sent as the approved `WHATSAPP_CLOUD_TEMPLATE` with the message as its one variable). Tickets go to the booking's email plus WhatsApp, or SMS if only `SMS_GATEWAY_URL` is set. Local numbers such as `0771 234 567` are treated as Zimbabwean.
+- **Off-site backups:** `BACKUP_DISK=s3` with the `AWS_*` settings sends database and file backups to any S3-compatible bucket. Backups are encrypted with `APP_KEY`, so keep a copy of it away from the server.
+- **Error alerts:** `ERROR_ALERT_EMAIL` receives an email for each unexpected error, at most once per error every `ERROR_ALERT_THROTTLE_MINUTES` (15).
+
 ## WhatsApp ordering and staff-confirmed payments
 
 Passengers can choose WhatsApp at checkout. Their seats are held for `WHATSAPP_ORDER_HOLD_MINUTES` and they are sent to the operator's WhatsApp number (company `support_information.whatsapp_number`, set on the operator Finance page, or `WHATSAPP_ORDER_NUMBER` as a fallback) with the booking reference and amount prefilled. The operator takes payment directly and confirms it under **Finance → Payments to confirm**, which issues the tickets. Bank transfer, POS and cash payments are confirmed the same way.

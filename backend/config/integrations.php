@@ -15,6 +15,9 @@ return [
     'error_monitoring' => [
         'url' => env('ERROR_MONITORING_URL'),
         'token' => env('ERROR_MONITORING_TOKEN'),
+        // Emailed a short alert for each unexpected error, at most once per error per window.
+        'alert_email' => env('ERROR_ALERT_EMAIL'),
+        'alert_throttle_minutes' => (int) env('ERROR_ALERT_THROTTLE_MINUTES', 15),
     ],
 
     'accounting' => [

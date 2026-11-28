@@ -3,10 +3,13 @@
 namespace App\Jobs;
 
 use App\Models\NotificationRecord;
+use App\Services\NotificationChannelRegistry;
+use App\Services\WhatsAppCloudMessenger;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use InvalidArgumentException;
 use RuntimeException;
 
 class DeliverPlatformNotification implements ShouldQueue
@@ -31,7 +34,7 @@ class DeliverPlatformNotification implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(): void
+    public function handle(NotificationChannelRegistry $channels, WhatsAppCloudMessenger $whatsApp): void
     {
         $notification = NotificationRecord::findOrFail($this->notificationId);
         if ($notification->status === 'sent') {
@@ -40,6 +43,14 @@ class DeliverPlatformNotification implements ShouldQueue
         $notification->increment('attempts');
         if ($notification->channel === 'email') {
             Mail::raw($notification->body, fn ($message) => $message->to($notification->recipient)->subject($notification->subject));
+        } elseif ($notification->channel === 'whatsapp' && $channels->whatsAppCloudIsConfigured()) {
+            try {
+                $whatsApp->send($notification->recipient, $notification->subject, $notification->body);
+            } catch (InvalidArgumentException $exception) {
+                $this->fail($exception); // a malformed number never succeeds on retry
+
+                return;
+            }
         } else {
             $configuration = config('notification_channels.'.$notification->channel);
             if (blank($configuration['url'] ?? null)) {

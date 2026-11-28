@@ -27,6 +27,7 @@ class PaymentAndTicketTest extends TestCase
 
     public function test_booking_owner_can_complete_a_demo_payment(): void
     {
+        config(['notification_channels.whatsapp.cloud.phone_number_id' => '1234567890', 'notification_channels.whatsapp.cloud.access_token' => 'token']);
         Queue::fake([DeliverPlatformNotification::class]);
         [$user, $booking, $passenger] = $this->paymentFixture();
 
@@ -49,7 +50,7 @@ class PaymentAndTicketTest extends TestCase
         $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => 'confirmed']);
         $this->assertDatabaseHas('tickets', ['booking_passenger_id' => $passenger->id]);
         $this->assertDatabaseHas('notifications', ['user_id' => $user->id, 'event_type' => 'ticket_issued', 'channel' => 'email']);
-        $this->assertDatabaseHas('notifications', ['user_id' => $user->id, 'event_type' => 'ticket_issued', 'channel' => 'sms']);
+        $this->assertDatabaseHas('notifications', ['user_id' => $user->id, 'event_type' => 'ticket_issued', 'channel' => 'whatsapp']);
         $this->assertDatabaseHas('notifications', ['user_id' => $user->id, 'event_type' => 'payment_confirmation', 'channel' => 'in_app']);
         Queue::assertPushed(DeliverPlatformNotification::class, 3);
     }
