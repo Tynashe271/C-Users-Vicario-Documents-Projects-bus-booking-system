@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.BusBooking" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#6EE7B7</item>
+        <item name="colorOnPrimary">#022C22</item>
+        <item name="colorPrimaryContainer">#0C6B5E</item>
+        <item name="colorOnPrimaryContainer">#D1FAE5</item>
+        <item name="colorSecondary">#FDBA74</item>
+        <item name="colorOnSecondary">#431407</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+    </style>
+</resources>

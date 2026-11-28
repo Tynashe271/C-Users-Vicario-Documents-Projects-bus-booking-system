@@ -10,12 +10,14 @@ use Illuminate\Support\Str;
 
 class NotificationService
 {
+    public function __construct(private NotificationChannelRegistry $channels) {}
+
     /** @param array<string, mixed> $payload */
     public function send(User $user, string $eventType, string $subject, string $body, array $payload = [], ?array $channels = null, ?string $deduplicationKey = null): array
     {
         $preference = (new PlatformResource)->useModule('notification_preferences')->newQuery()->where('user_id', $user->id)->first();
-        $enabled = $channels ?? ($preference?->data['channels'][$eventType] ?? $preference?->data['default_channels'] ?? ['email', 'in_app']);
-        $enabled = array_values(array_intersect(array_unique($enabled), ['email', 'sms', 'push', 'whatsapp', 'in_app']));
+        $enabled = $channels ?? ($preference?->data['channels'][$eventType] ?? $preference?->data['default_channels'] ?? ['email', 'whatsapp', 'in_app']);
+        $enabled = $this->channels->onlyConfigured(array_values(array_intersect(array_unique($enabled), ['email', 'sms', 'push', 'whatsapp', 'in_app'])));
         $records = [];
         foreach ($enabled as $channel) {
             $code = $deduplicationKey ? $deduplicationKey.':'.$channel : (string) Str::uuid();

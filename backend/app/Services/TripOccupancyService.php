@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Events\TripSeatsUpdated;
 use App\Models\BookingPassenger;
 use App\Models\Trip;
+use Illuminate\Broadcasting\BroadcastException;
+use Illuminate\Support\Facades\DB;
 
 class TripOccupancyService
 {
@@ -35,6 +37,15 @@ class TripOccupancyService
         if ($status !== $trip->status) {
             $trip->update(['status' => $status]);
         }
-        broadcast(new TripSeatsUpdated($trip->id, max(0, $capacity - $confirmed), $status));
+        $event = new TripSeatsUpdated($trip->id, max(0, $capacity - $confirmed), $status);
+        // Sent once the booking has committed, and never allowed to undo it: if Reverb is
+        // unreachable the passenger still gets their ticket; viewers just miss one live update.
+        DB::afterCommit(function () use ($event): void {
+            try {
+                broadcast($event);
+            } catch (BroadcastException $exception) {
+                report($exception);
+            }
+        });
     }
 }

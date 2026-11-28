@@ -25,7 +25,7 @@ class CoreManagementController extends Controller
      */
     public function index(Request $request, string $resource): AnonymousResourceCollection
     {
-        return JsonResource::collection($this->query($request, $resource)->latest()->paginate(25));
+        return JsonResource::collection($this->query($request, $resource)->latest()->paginate(min(max($request->integer('per_page', 25), 1), 100)));
     }
 
     /**
@@ -80,7 +80,18 @@ class CoreManagementController extends Controller
     public function update(Request $request, string $resource, int $id): JsonResource
     {
         $record = $this->query($request, $resource)->findOrFail($id);
-        $record->update($request->validate($this->rules($resource, true)));
+        $data = $request->validate($this->rules($resource, true));
+        if (! $this->isPlatformUser($request)) {
+            // Operators can't move a record to another company or point it at another company's bus or route.
+            unset($data['company_id']);
+            if ($resource === 'trips' && (isset($data['bus_id']) || isset($data['route_id']))) {
+                $this->assertRelatedOwnership($request, $resource, [...$record->only(['bus_id', 'route_id']), ...$data]);
+            }
+            if ($resource === 'seats' && isset($data['bus_id'])) {
+                $this->assertRelatedOwnership($request, $resource, $data);
+            }
+        }
+        $record->update($data);
 
         return JsonResource::make($record->refresh());
     }

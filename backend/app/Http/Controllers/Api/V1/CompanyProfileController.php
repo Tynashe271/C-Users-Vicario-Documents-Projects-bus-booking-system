@@ -28,7 +28,7 @@ class CompanyProfileController extends Controller
             'contact_people.*.email' => ['nullable', 'email'], 'contact_people.*.phone' => ['nullable', 'string', 'max:30'],
             'bank_details' => ['sometimes', 'array'], 'bank_details.account_name' => ['required_with:bank_details', 'string', 'max:150'],
             'bank_details.account_number' => ['required_with:bank_details', 'string', 'max:100'], 'bank_details.bank_name' => ['required_with:bank_details', 'string', 'max:150'],
-            'support_information' => ['sometimes', 'array'], 'booking_policy' => ['sometimes', 'array'], 'cancellation_policy' => ['sometimes', 'array'],
+            'support_information' => ['sometimes', 'array'], 'support_information.whatsapp_number' => ['nullable', 'string', 'regex:/^\+?[0-9][0-9 ]{7,18}$/'], 'booking_policy' => ['sometimes', 'array'], 'cancellation_policy' => ['sometimes', 'array'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'], 'social_links' => ['sometimes', 'array'],
             'rescheduling_policy' => ['sometimes', 'array'], 'luggage_policy' => ['sometimes', 'array'], 'boarding_policy' => ['sometimes', 'array'],
             'notification_templates' => ['sometimes', 'array'], 'ticket_design' => ['sometimes', 'array'], 'settlement_information' => ['sometimes', 'array'],

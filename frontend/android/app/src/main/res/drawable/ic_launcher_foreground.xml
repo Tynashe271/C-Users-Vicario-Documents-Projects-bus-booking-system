@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A front-facing coach, drawn inside the 66dp safe zone of the 108dp adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Body -->
+    <path
+        android:fillColor="#FFCE54"
+        android:pathData="M36,30 h36 a8,8 0 0 1 8,8 v32 a4,4 0 0 1 -4,4 h-40 a4,4 0 0 1 -4,-4 v-32 a8,8 0 0 1 8,-8 z" />
+    <!-- Windscreen -->
+    <path
+        android:fillColor="#0C312D"
+        android:pathData="M37,38 h34 a2,2 0 0 1 2,2 v14 a2,2 0 0 1 -2,2 h-34 a2,2 0 0 1 -2,-2 v-14 a2,2 0 0 1 2,-2 z" />
+    <!-- Headlights -->
+    <path
+        android:fillColor="#EF5B35"
+        android:pathData="M40,62 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 z M62,62 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 z" />
+    <!-- Wheels -->
+    <path
+        android:fillColor="#FFCE54"
+        android:pathData="M38,74 h8 v5 a2,2 0 0 1 -2,2 h-4 a2,2 0 0 1 -2,-2 z M62,74 h8 v5 a2,2 0 0 1 -2,2 h-4 a2,2 0 0 1 -2,-2 z" />
+</vector>

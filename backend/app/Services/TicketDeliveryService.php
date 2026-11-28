@@ -10,6 +10,8 @@ use Illuminate\Support\Str;
 
 class TicketDeliveryService
 {
+    public function __construct(private NotificationChannelRegistry $channels) {}
+
     public function queue(Booking $booking): void
     {
         $booking->loadMissing(['passengers.ticket', 'trip']);
@@ -24,7 +26,12 @@ class TicketDeliveryService
         })->implode("\n");
         $body = "Your booking {$booking->reference} is confirmed. Download your ticket(s):\n{$ticketLines}";
 
-        foreach (array_filter(['email' => $booking->contact_email, 'sms' => $booking->contact_phone]) as $channel => $recipient) {
+        $recipients = ['email' => $booking->contact_email];
+        if ($phoneChannel = $this->channels->phoneChannel()) {
+            $recipients[$phoneChannel] = $booking->contact_phone;
+        }
+
+        foreach (array_filter($recipients) as $channel => $recipient) {
             $notification = NotificationRecord::create([
                 'public_id' => Str::uuid(),
                 'company_id' => $booking->company_id,

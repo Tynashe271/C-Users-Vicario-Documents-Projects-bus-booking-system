@@ -19,13 +19,15 @@ class TripManagementController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $validated = $request->validate(['status' => ['nullable', Rule::in($this->statuses())], 'route_id' => ['nullable', 'integer'], 'date' => ['nullable', 'date']]);
+        $validated = $request->validate(['status' => ['nullable', Rule::in($this->statuses())], 'route_id' => ['nullable', 'integer'], 'date' => ['nullable', 'date'], 'upcoming' => ['nullable', 'boolean']]);
+        $upcoming = $request->boolean('upcoming');
         $trips = Trip::query()->where('company_id', $this->companyId($request))
+            ->when($upcoming, fn (Builder $query): Builder => $query->where('departs_at', '>=', now()->subHours(12)))
             ->when($validated['status'] ?? null, fn (Builder $query, string $status): Builder => $query->where('status', $status))
             ->when($validated['route_id'] ?? null, fn (Builder $query, int $id): Builder => $query->where('route_id', $id))
             ->when($validated['date'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('departs_at', $date))
             ->withCount(['bookings as confirmed_passengers' => fn (Builder $query) => $query->whereHas('passengers', fn (Builder $passengers) => $passengers->where('status', 'confirmed'))])
-            ->with(['route.origin', 'route.destination', 'bus:id,registration_number,seat_capacity,status'])->latest('departs_at')->paginate(25);
+            ->with(['route.origin', 'route.destination', 'bus:id,registration_number,seat_capacity,status'])->orderBy('departs_at', $upcoming ? 'asc' : 'desc')->paginate(50);
 
         return response()->json($trips);
     }

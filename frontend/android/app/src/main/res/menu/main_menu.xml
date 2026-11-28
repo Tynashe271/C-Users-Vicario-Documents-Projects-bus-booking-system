@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/menu_my_tickets"
+        android:title="@string/title_my_tickets"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/menu_account"
+        android:title="@string/title_sign_in"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_terms"
+        android:title="@string/terms"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_privacy"
+        android:title="@string/privacy"
+        app:showAsAction="never" />
+</menu>

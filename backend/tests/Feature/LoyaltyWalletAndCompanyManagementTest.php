@@ -17,9 +17,9 @@ class LoyaltyWalletAndCompanyManagementTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->postJson('/api/v1/wallet/deposits', ['amount' => 75.50, 'reference' => 'PAY-100'])
+        $this->actingAs($user)->postJson('/api/v1/wallet/deposits', ['amount' => 75.50, 'reference' => 'PAY-100', 'provider' => 'demo'])
             ->assertCreated()->assertJsonPath('wallet.available_balance', '75.50');
-        $this->postJson('/api/v1/wallet/deposits', ['amount' => 75.50, 'reference' => 'PAY-100'])->assertCreated();
+        $this->postJson('/api/v1/wallet/deposits', ['amount' => 75.50, 'reference' => 'PAY-100', 'provider' => 'demo'])->assertCreated();
         $this->getJson('/api/v1/wallet')->assertOk()->assertJsonPath('wallet.balance', '75.50')->assertJsonCount(1, 'transactions.data');
         $this->getJson('/api/v1/wallet/statement')->assertOk()->assertJsonPath('credits', 75.5);
         $this->putJson('/api/v1/wallet/security', ['pin' => '1234', 'is_frozen' => true, 'daily_spend_limit' => 50])->assertOk()->assertJsonMissingPath('wallet.security_pin')->assertJsonPath('wallet.is_frozen', true);

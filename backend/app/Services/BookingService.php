@@ -164,6 +164,37 @@ class BookingService
      * passengers, issue tickets, allocate commission, notify the passenger, and sync trip occupancy.
      * Used both for real gateway payments and for bookings settled another way (e.g. corporate credit).
      */
+    /** Confirms the booking once its paid payments cover the total; does nothing while a balance remains. */
+    public function confirmIfFullyPaid(Booking $booking, Payment $payment, FinanceService $financeService, TicketDeliveryService $delivery, PassengerJourneyNotificationService $notifications, TripOccupancyService $occupancy): bool
+    {
+        return DB::transaction(function () use ($booking, $payment, $financeService, $delivery, $notifications, $occupancy): bool {
+            $booking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            $paid = (float) Payment::where('booking_id', $booking->id)->where('status', 'paid')->sum('amount');
+            if ($paid < (float) $booking->total) {
+                return false;
+            }
+
+            $this->confirmPaidBooking($booking, $payment, $financeService, $delivery, $notifications, $occupancy);
+
+            return true;
+        });
+    }
+
+    /**
+     * Gives the passenger longer to pay a staff-confirmed order (e.g. WhatsApp) without ever
+     * shortening a deadline that is already later.
+     */
+    public function extendPaymentWindow(Booking $booking, int $minutes): void
+    {
+        DB::transaction(function () use ($booking, $minutes): void {
+            $booking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            $extendedUntil = now()->addMinutes($minutes);
+            if ($booking->status === 'pending_payment' && $booking->payable_until && $booking->payable_until->lt($extendedUntil)) {
+                $booking->update(['payable_until' => $extendedUntil]);
+            }
+        });
+    }
+
     public function confirmPaidBooking(Booking $booking, Payment $payment, FinanceService $financeService, TicketDeliveryService $delivery, PassengerJourneyNotificationService $notifications, TripOccupancyService $occupancy): void
     {
         $booking->update(['status' => 'confirmed', 'payable_until' => null]);
