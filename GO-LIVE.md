@@ -11,7 +11,7 @@ Work through the sections in order. `php artisan app:check-go-live-readiness` (s
 - [ ] **Off-site backup bucket.** An S3-compatible bucket in a different place from the server. Cloudflare R2 and Backblaze B2 are cheap. Create a key that can read and write **only that bucket**.
 - [ ] **Error alert inbox.** An email address someone reads every day.
 - [ ] **WhatsApp Cloud API** (for sending tickets and updates):
-  1. Create a Meta Business account and complete business verification. Unverified accounts can only message a small number of people a day.
+  1. Create a Meta Business account. Business verification is **optional to start**: unverified, WhatsApp only messages a limited number of different people per day (Meta has allowed 250; WhatsApp Manager shows your current limit). Verification needs registration documents, so do it once the business is registered.
   2. At developers.facebook.com, create an app of type *Business* and add the **WhatsApp** product.
   3. Add a phone number for sending. Use a number that is **not** active in the normal WhatsApp app. Keep it separate from the operators' WhatsApp ordering numbers.
   4. In WhatsApp Manager, create a message template:
